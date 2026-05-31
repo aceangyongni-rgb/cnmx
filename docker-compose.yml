@@ -1,0 +1,38 @@
+version: "3.9"
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: property_agent_backend
+    restart: unless-stopped
+    env_file:
+      - backend/.env
+    environment:
+      - APP_SECRET_KEY=${APP_SECRET_KEY:-change-me-in-production}
+      - REMARKS_MAX_TOKENS=512
+      - REMARKS_CONCURRENCY=3
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/system_status"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: property-agent-ui/Dockerfile
+    container_name: property_agent_frontend
+    restart: unless-stopped
+    environment:
+      # Vite exposes VITE_* vars to the browser
+      - VITE_API_BASE_URL=http://localhost:8000/api/v1
+    ports:
+      - "5173:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
